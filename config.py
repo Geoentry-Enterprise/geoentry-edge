@@ -6,8 +6,9 @@ class Config:
     """Base configuration class."""
     
     # Supabase configuration
-    SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://swdncevmrdcjgrgtkjkv.supabase.co')
-    SUPABASE_KEY = os.environ.get('SUPABASE_KEY', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3ZG5jZXZtcmRjamdyZ3Rramt2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwMDA1MTMsImV4cCI6MjA5ODU3NjUxM30.0ELCmNd-ln5sPP403bROCGOk79wfiO0pnX-hu-mtha4')
+    # La URL del proyecto no es secreta; la key SIEMPRE debe venir del entorno
+    SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://qhpjsmbgnumbehhxwdrj.supabase.co')
+    SUPABASE_KEY = os.environ.get('SUPABASE_KEY')
     
     # Flask configuration
     DEBUG = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'

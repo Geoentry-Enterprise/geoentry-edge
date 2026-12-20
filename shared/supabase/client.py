@@ -6,6 +6,11 @@ from config import get_config
 # Get configuration
 config = get_config()
 
+if not config.SUPABASE_KEY:
+    raise RuntimeError(
+        "Falta la variable de entorno SUPABASE_KEY (anon key del proyecto Supabase)."
+    )
+
 # Initialize Supabase client
 supabase: Client = create_client(config.SUPABASE_URL, config.SUPABASE_KEY)
 

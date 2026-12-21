@@ -9,12 +9,14 @@ from proximity_events.interfaces.services import proximity_event_api
 from sensors.interfaces.services import sensor_api
 from shared.infrastructure.database import init_db
 from config import get_config
+from shared.device_auth import init_device_auth
 
 # Get configuration
 config = get_config()
 
 app = Flask(__name__)
 CORS(app)
+init_device_auth(app)
 
 # Swagger configuration
 swagger_config = {

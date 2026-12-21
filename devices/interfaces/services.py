@@ -1,6 +1,7 @@
 """Interface services for Devices context."""
 from flask import Blueprint, request, jsonify
 from devices.application.services import DeviceApplicationService
+from shared.errors import internal_error
 
 device_api = Blueprint("device_api", __name__)
 device_service = DeviceApplicationService()
@@ -58,7 +59,7 @@ def create_device():
     except KeyError as e:
         return jsonify({"error": f"Missing required field: {e}"}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @device_api.route('/devices/<device_id>', methods=['GET'])
@@ -84,7 +85,7 @@ def get_device(device_id):
             return jsonify({"error": "Device not found"}), 404
         return jsonify(device.to_dict()), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @device_api.route('/devices/profile/<profile_id>', methods=['GET'])
@@ -106,7 +107,7 @@ def get_devices_by_profile(profile_id):
         devices = device_service.get_devices_by_profile(profile_id)
         return jsonify([device.to_dict() for device in devices]), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @device_api.route('/devices/<device_id>', methods=['PUT'])
@@ -146,7 +147,7 @@ def update_device(device_id):
     except ValueError as e:
         return jsonify({"error": str(e)}), 404
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @device_api.route('/devices/<device_id>', methods=['DELETE'])
@@ -172,7 +173,7 @@ def delete_device(device_id):
         else:
             return jsonify({"error": "Device not found"}), 404
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 def authenticate_device(device_id: str) -> bool:

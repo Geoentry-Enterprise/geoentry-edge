@@ -23,7 +23,7 @@ class ProximityEventApplicationService:
             device_id=device_id,
             home_location_id=home_location_id,
             home_location_name=home_location_name,
-            event_type=event_type,
+            event_type=event_type.strip().lower(),
             distance=distance,
             latitude=latitude,
             longitude=longitude,

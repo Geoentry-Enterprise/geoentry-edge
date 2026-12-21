@@ -1,6 +1,7 @@
 """Interface services for Sensors context."""
 from flask import Blueprint, request, jsonify
 from sensors.application.services import SensorApplicationService
+from shared.errors import internal_error
 
 sensor_api = Blueprint("sensor_api", __name__)
 sensor_service = SensorApplicationService()
@@ -84,10 +85,7 @@ def get_sensors_by_user(user_id):
             'error': str(e)
         }), 400
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': 'Internal server error'
-        }), 500
+        return internal_error(e, envelope=True)
 
 
 @sensor_api.route('/sensors/<sensor_id>', methods=['GET'])
@@ -147,10 +145,7 @@ def get_sensor(sensor_id):
         }), 200
         
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': 'Internal server error'
-        }), 500
+        return internal_error(e, envelope=True)
 
 
 @sensor_api.route('/sensors/<sensor_id>/status', methods=['PATCH'])
@@ -251,10 +246,7 @@ def update_sensor_status(sensor_id):
             'error': str(e)
         }), 404 if 'not found' in str(e) else 400
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': 'Internal server error'
-        }), 500
+        return internal_error(e, envelope=True)
 
 
 @sensor_api.route('/sensors/user/<user_id>/statistics', methods=['GET'])
@@ -307,7 +299,4 @@ def get_sensor_statistics(user_id):
             'error': str(e)
         }), 400
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': 'Internal server error'
-        }), 500
+        return internal_error(e, envelope=True)

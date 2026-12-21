@@ -83,7 +83,7 @@ class LocationApplicationService:
                 device_lon
             )
             within_radius = distance <= location.radius
-            event_type = "ENTER" if within_radius else "EXIT"
+            event_type = "enter" if within_radius else "exit"
 
             results.append({
                 "location_id": location.location_id,

@@ -17,7 +17,7 @@ class ProximityEventService:
             return False
         if not home_location_name or not home_location_name.strip():
             return False
-        if not event_type or event_type not in ['ENTER', 'EXIT', 'STAY']:
+        if not event_type or event_type.strip().lower() not in ['enter', 'exit', 'stay']:
             return False
         if distance < 0:
             return False
@@ -34,13 +34,13 @@ class ProximityEventService:
         is_inside = current_distance <= radius
         
         if previous_distance is None:
-            return "ENTER" if is_inside else "EXIT"
+            return "enter" if is_inside else "exit"
         
         was_inside = previous_distance <= radius
         
         if not was_inside and is_inside:
-            return "ENTER"
+            return "enter"
         elif was_inside and not is_inside:
-            return "EXIT"
+            return "exit"
         else:
-            return "STAY"
+            return "stay"

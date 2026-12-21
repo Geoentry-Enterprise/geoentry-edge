@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify
 from locations.application.services import LocationApplicationService
 from devices.interfaces.services import authenticate_device
 from devices.application.services import DeviceApplicationService
+from shared.errors import internal_error
 
 location_api = Blueprint("location_api", __name__)
 location_service = LocationApplicationService()
@@ -75,7 +76,7 @@ def create_location():
     except KeyError as e:
         return jsonify({"error": f"Missing required field: {e}"}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @location_api.route("/api/v1/locations/<location_id>", methods=["GET"])
@@ -101,7 +102,7 @@ def get_location(location_id):
             return jsonify({"error": "Location not found"}), 404
         return jsonify(location.to_dict()), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @location_api.route("/api/v1/locations/profile/<profile_id>", methods=["GET"])
@@ -123,7 +124,7 @@ def get_locations_by_profile(profile_id):
         locations = location_service.get_locations_by_profile(profile_id)
         return jsonify([location.to_dict() for location in locations]), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @location_api.route("/api/v1/locations/proximity-check", methods=["POST"])
@@ -202,7 +203,7 @@ def proximity_check():
     except KeyError as e:
         return jsonify({"error": f"Missing required field: {str(e)}"}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @location_api.route("/api/v1/locations/<location_id>", methods=["PUT"])
@@ -254,7 +255,7 @@ def update_location(location_id):
     except ValueError as e:
         return jsonify({"error": str(e)}), 404
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @location_api.route("/api/v1/locations/<location_id>", methods=["DELETE"])
@@ -280,4 +281,4 @@ def delete_location(location_id):
         else:
             return jsonify({"error": "Location not found"}), 404
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)

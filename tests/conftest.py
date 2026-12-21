@@ -28,3 +28,12 @@ def app():
 @pytest.fixture()
 def client(app):
     return app.test_client()
+
+@pytest.fixture(autouse=True)
+def no_network_auth(monkeypatch):
+    """Ningún test debe consultar Supabase al verificar credenciales de dispositivo."""
+    from shared import device_auth
+
+    device_auth._cache.clear()
+    monkeypatch.setattr(device_auth, "_fetch_device", lambda _id: None)
+    monkeypatch.setattr(device_auth, "_owner_of", lambda *_a: None)

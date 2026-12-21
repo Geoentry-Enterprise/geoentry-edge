@@ -203,28 +203,4 @@ def get_events_by_location(location_id):
     except Exception as e:
         return internal_error(e)
 
-
-@proximity_event_api.route("/api/v1/proximity-events/<event_id>", methods=["DELETE"])
-def delete_proximity_event(event_id):
-    """Delete a proximity event.
-    ---
-    tags:
-      - Proximity Events
-    parameters:
-      - in: path
-        name: event_id
-        required: true
-        type: string
-    responses:
-      200:
-        description: Proximity event deleted successfully
-      404:
-        description: Proximity event not found
-    """
-    try:
-        if event_service.delete_event(event_id):
-            return jsonify({"message": "Proximity event deleted successfully"}), 200
-        else:
-            return jsonify({"error": "Proximity event not found"}), 404
-    except Exception as e:
-        return internal_error(e)
+

@@ -1,9 +1,12 @@
 """Sensor repository with Supabase implementation."""
 
+import logging
 from typing import List, Optional
 from datetime import datetime
 from shared.supabase.client import get_supabase_client
 from sensors.domain.entities import Sensor, SensorType
+
+logger = logging.getLogger(__name__)
 
 
 class SensorSupabaseRepository:
@@ -106,5 +109,5 @@ class SensorSupabaseRepository:
                 updated_at=updated_at
             )
         except (KeyError, ValueError) as e:
-            print(f"Error mapping sensor data: {e}")
+            logger.warning("Error mapping sensor data: %s", e)
             return None

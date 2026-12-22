@@ -2,6 +2,7 @@
 from flask import Blueprint, request, jsonify
 from proximity_events.application.services import ProximityEventApplicationService
 from devices.interfaces.services import authenticate_device
+from shared.errors import internal_error
 
 proximity_event_api = Blueprint("proximity_event_api", __name__)
 event_service = ProximityEventApplicationService()
@@ -46,7 +47,7 @@ def create_proximity_event():
               example: "Casa"
             type:
               type: string
-              example: "ENTER"
+              example: "enter"
             distance:
               type: number
               example: 50.5
@@ -93,7 +94,7 @@ def create_proximity_event():
     except KeyError as e:
         return jsonify({"error": f"Missing required field: {e}"}), 400
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @proximity_event_api.route("/api/v1/proximity-events/<event_id>", methods=["GET"])
@@ -119,7 +120,7 @@ def get_proximity_event(event_id):
             return jsonify({"error": "Proximity event not found"}), 404
         return jsonify(event.to_dict()), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @proximity_event_api.route("/api/v1/proximity-events/device/<device_id>", methods=["GET"])
@@ -146,7 +147,7 @@ def get_events_by_device(device_id):
         events = event_service.get_events_by_device(device_id, limit)
         return jsonify([event.to_dict() for event in events]), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @proximity_event_api.route("/api/v1/proximity-events/user/<user_id>", methods=["GET"])
@@ -173,7 +174,7 @@ def get_events_by_user(user_id):
         events = event_service.get_events_by_user(user_id, limit)
         return jsonify([event.to_dict() for event in events]), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
 
 @proximity_event_api.route("/api/v1/proximity-events/location/<location_id>", methods=["GET"])
@@ -200,30 +201,6 @@ def get_events_by_location(location_id):
         events = event_service.get_events_by_location(location_id, limit)
         return jsonify([event.to_dict() for event in events]), 200
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e)
 
-
-@proximity_event_api.route("/api/v1/proximity-events/<event_id>", methods=["DELETE"])
-def delete_proximity_event(event_id):
-    """Delete a proximity event.
-    ---
-    tags:
-      - Proximity Events
-    parameters:
-      - in: path
-        name: event_id
-        required: true
-        type: string
-    responses:
-      200:
-        description: Proximity event deleted successfully
-      404:
-        description: Proximity event not found
-    """
-    try:
-        if event_service.delete_event(event_id):
-            return jsonify({"message": "Proximity event deleted successfully"}), 200
-        else:
-            return jsonify({"error": "Proximity event not found"}), 404
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+

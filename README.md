@@ -1,174 +1,55 @@
 # GeoEntry Edge API
 
-API edge para el sistema GeoEntry, diseñada para dispositivos IoT y verificación de proximidad geográfica.
+Puerta de entrada para los **dispositivos IoT** (ESP32) de GeoEntry. Solo los dispositivos la usan:
+la app móvil y el frontend hablan con `geoentry-rest`. Es una API Flask pequeña que lee y escribe en
+Supabase en nombre de un dispositivo autenticado.
 
-## Características
+## Autenticación de dispositivos
+Todas las rutas (salvo `/` y la documentación) exigen:
 
-- ✅ Verificación de proximidad a ubicaciones definidas
-- ✅ Manejo de eventos de proximidad (ENTER/EXIT)
-- ✅ Autenticación por device ID y API key
-- ✅ Datos stub para testing sin backend
-- ✅ Tolerancia a fallos y funcionamiento offline
+```
+X-Device-ID: <uuid del dispositivo>
+X-API-Key:   <clave emitida por POST /api/devices/:id/api-key del REST>
+```
 
-## Instalación Local
+- La clave se compara (tiempo constante) con `devices.api_key_hash`; la base nunca guarda la clave en claro.
+- Un dispositivo solo puede tocar datos de **su propietario**: se verifican `user_id`/`profile_id`, `device_id`,
+  `sensor_id`, `location_id`, `event_id` y los campos del cuerpo.
+- Los errores de credenciales usan el mismo mensaje (`Invalid credentials`) para no revelar qué falló.
+- Si Supabase no responde y la autenticación es obligatoria, responde `503` (falla cerrado).
 
-### Prerrequisitos
-- Python 3.8+
-- pip
+`DEVICE_AUTH_ENFORCED=true` bloquea; cualquier otro valor es *modo sombra* (solo registra `[SOMBRA]`).
 
-### Configuración
+## Endpoints
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/` | Salud (público) |
+| GET | `/apidocs/` | Swagger (público) |
+| GET | `/api/v1/proximity-events/device/{device_id}` | Últimos eventos del dispositivo (lo consulta el ESP32) |
+| GET | `/api/v1/proximity-events/user/{user_id}` · `/location/{location_id}` · `/{event_id}` | Consultas |
+| POST | `/api/v1/proximity-events` | Registrar un evento |
+| POST | `/api/v1/locations/proximity-check` | Calcular si una posición está dentro de las zonas |
+| GET | `/api/v1/locations/{id}` · `/profile/{profile_id}` | Zonas del propietario |
+| GET | `/sensors/user/{user_id}` · `/sensors/{id}` | Sensores |
+| PATCH | `/sensors/{id}/status` | Encender/apagar un sensor |
+| GET | `/devices/{id}` · `/devices/profile/{profile_id}` | Dispositivos |
+
+Los tipos de evento son `enter`, `exit` y `stay` **en minúscula** (se aceptan en cualquier caso al recibirlos).
+Crear, editar o borrar dispositivos y ubicaciones se hace en el REST, no aquí.
+
+## Variables de entorno
+Copia `.env.example`. **`SUPABASE_KEY` debe ser la `service_role`**: las tablas tienen RLS sin políticas
+para `anon`, así que la anon key no puede leerlas.
+
+## Ejecutar y probar
 ```bash
-# Clonar el repositorio
-git clone <your-repo-url>
-cd geoentry-edge-api
-
-# Crear entorno virtual
-python -m venv .venv
-
-# Activar entorno virtual
-# Windows
-.venv\Scripts\activate
-# macOS/Linux
-source .venv/bin/activate
-
-# Instalar dependencias
-pip install -r requirements.txt
-
-# Ejecutar la aplicación
-python app.py
+python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+python run_dev.py                                     # desarrollo
+python -m pytest -q                                   # 38 tests, sin tocar Supabase real
 ```
+Producción: `gunicorn app:app -c gunicorn.conf.py` (el `Procfile` ya lo hace; respeta `$PORT`).
 
-La aplicación estará disponible en `http://localhost:5000`
-
-## Deploy en Render
-
-### Configuración en Render
-
-1. **Conectar tu repositorio de GitHub a Render**
-
-2. **Configurar el servicio web:**
-   - **Build Command**: `chmod +x build.sh && ./build.sh`
-   - **Start Command**: `gunicorn app:app`
-   - **Environment**: `Python 3`
-
-3. **Variables de entorno (opcionales):**
-   ```
-   FLASK_ENV=production
-   PORT=10000
-   HOST=0.0.0.0
-   ```
-
-### Archivos de configuración para Render
-
-- `Procfile`: Define el comando de inicio con gunicorn
-- `build.sh`: Script de construcción que instala dependencias e inicializa la DB
-- `config.py`: Configuración de entorno (desarrollo/producción)
-
-## API Endpoints
-
-### Health Check
-```
-GET /
-```
-
-### Obtener Ubicaciones
-```
-GET /api/v1/locations
-Headers:
-  X-Device-ID: smart-band-001
-  X-API-Key: test-api-key-123
-```
-
-### Verificar Proximidad
-```
-POST /api/v1/locations/proximity-check
-Headers:
-  X-Device-ID: smart-band-001
-  X-API-Key: test-api-key-123
-  Content-Type: application/json
-
-Body:
-{
-  "latitude": -12.12345,
-  "longitude": -77.54321
-}
-```
-
-### Obtener Eventos de Proximidad
-```
-GET /api/v1/proximity-events
-Headers:
-  X-Device-ID: smart-band-001
-  X-API-Key: test-api-key-123
-
-Query Parameters:
-  limit: 50 (opcional)
-```
-
-### Obtener Evento Específico
-```
-GET /api/v1/proximity-events/{event_id}
-Headers:
-  X-Device-ID: smart-band-001
-  X-API-Key: test-api-key-123
-```
-
-### Manejar Eventos de Proximidad
-```
-POST /api/v1/proximity-events
-Headers:
-  X-Device-ID: smart-band-001
-  X-API-Key: test-api-key-123
-  Content-Type: application/json
-
-Body:
-{
-  "device_id": "smart-band-001",
-  "location_id": "home-loc",
-  "event_type": "ENTER",
-  "latitude": -12.12345,
-  "longitude": -77.54321,
-  "timestamp": "2025-06-19T10:30:00Z"
-}
-```
-
-## Datos de Prueba
-
-La aplicación incluye datos stub para testing:
-
-### Dispositivos
-- **ID**: `smart-band-001`
-- **API Key**: `test-api-key-123`
-
-### Ubicaciones
-- **Casa**: `home-loc` (-12.1234, -77.5432, radio: 100m)
-- **Oficina**: `office-loc` (-12.5678, -77.9876, radio: 50m)
-
-## Estructura del Proyecto
-
-```
-geoentry-edge-api/
-├── app.py                 # Punto de entrada de la aplicación
-├── config.py             # Configuración de entornos
-├── requirements.txt      # Dependencias de Python
-├── Procfile             # Configuración para deployment
-├── build.sh             # Script de construcción
-├── devices/             # Módulo de dispositivos
-├── locations/           # Módulo de ubicaciones
-├── proximity_events/    # Módulo de eventos de proximidad
-└── shared/             # Infraestructura compartida
-    └── infrastructure/
-        └── database.py  # Configuración de base de datos
-```
-
-## Tecnologías
-
-- **Flask**: Framework web
-- **Peewee**: ORM para SQLite
-- **GeoPy**: Cálculos geográficos
-- **Gunicorn**: Servidor WSGI para producción
-- **SQLite**: Base de datos ligera
-
-## Licencia
-
-[Tu licencia aquí]
+## Despliegue (Railway)
+Servicio desde este repo, variables en el panel. Orden recomendado: desplegar con `DEVICE_AUTH_ENFORCED`
+sin definir, volver a aprovisionar los ESP32 (reciben su clave desde la app) y entonces poner `true`.

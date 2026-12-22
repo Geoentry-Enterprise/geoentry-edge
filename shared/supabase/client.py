@@ -8,7 +8,7 @@ config = get_config()
 
 if not config.SUPABASE_KEY:
     raise RuntimeError(
-        "Falta la variable de entorno SUPABASE_KEY (anon key del proyecto Supabase)."
+        "Falta la variable de entorno SUPABASE_KEY (service_role del proyecto Supabase)."
     )
 
 # Initialize Supabase client

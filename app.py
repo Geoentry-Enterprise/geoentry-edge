@@ -1,8 +1,14 @@
 """Flask application entry point for GeoEntry Edge API."""
 
-from flask import Flask
+from flask import Flask, request
+import logging
+import os
+
 from flask_cors import CORS
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flasgger import Swagger
+from werkzeug.middleware.proxy_fix import ProxyFix
 from devices.interfaces.services import device_api
 from locations.interfaces.services import location_api
 from proximity_events.interfaces.services import proximity_event_api
@@ -14,8 +20,27 @@ from shared.device_auth import init_device_auth
 # Get configuration
 config = get_config()
 
+logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO").upper())
+
 app = Flask(__name__)
-CORS(app)
+# Detrás del proxy de Railway: usar la IP real del cliente (necesario para el rate limit)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+# Los clientes de este servicio son ESP32 (no navegadores): CORS desactivado salvo
+# que se declaren orígenes explícitos en ALLOWED_ORIGINS (separados por comas).
+_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+if _origins:
+    CORS(app, origins=_origins)
+
+# Límite de peticiones por IP (frena fuerza bruta contra X-API-Key). Memoria por proceso.
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=[os.environ.get("RATE_LIMIT", "120 per minute")],
+    storage_uri="memory://",
+)
+limiter.request_filter(lambda: request.path == "/")  # health check sin límite
+
 init_device_auth(app)
 
 # Swagger configuration
@@ -83,7 +108,9 @@ swagger_template = {
     ]
 }
 
-swagger = Swagger(app, config=swagger_config, template=swagger_template)
+# La documentación expone toda la superficie del API: solo si ENABLE_DOCS=true
+if os.environ.get("ENABLE_DOCS", "").strip().lower() == "true":
+    Swagger(app, config=swagger_config, template=swagger_template)
 
 app.register_blueprint(device_api)
 app.register_blueprint(location_api)

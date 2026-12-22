@@ -3,7 +3,7 @@ python-dateutil==2.9.0
 supabase==2.7.4
 requests==2.33.0
 geopy==2.5.0
-gunicorn==22.0.0
+gunicorn==27.0.1
 flasgger==0.9.7.1
 flask-cors==6.0.0
 flask-limiter==3.8.0
